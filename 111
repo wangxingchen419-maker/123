@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Shared Constellation</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.6.0/p5.min.js"></script>
+</head>
+
+<body>
+<script>
+
+let betaValue = 0;
+let gammaValue = 0;
+let enabled = false;
+
+let stars = [];
+
+function setup() {
+  createCanvas(window.innerWidth, window.innerHeight);
+
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: random(width),
+      y: random(height),
+      r: random(1, 3)
+    });
+  }
+
+  let btn = createButton("开启陀螺仪");
+  btn.position(20, 20);
+  btn.mousePressed(enableGyro);
+}
+
+function draw() {
+  background(5, 10, 30);
+
+  let moveX = map(gammaValue, -45, 45, -120, 120);
+  let moveY = map(betaValue, -45, 45, -120, 120);
+
+  // 星空
+  for (let s of stars) {
+    fill(255);
+    noStroke();
+    circle(s.x + moveX, s.y + moveY, s.r);
+  }
+
+  // 目标星座
+  drawConstellation(moveX, moveY);
+
+  // 判断是否对准
+  if (abs(moveX) < 40 && abs(moveY) < 40) {
+    fill(255, 220, 120);
+    textAlign(CENTER);
+    textSize(24);
+    text("你找到了同一片星空 ✦", width/2, height/2 + 100);
+  }
+
+  drawUI();
+}
+
+function enableGyro() {
+  if (typeof DeviceOrientationEvent !== "undefined" &&
+      typeof DeviceOrientationEvent.requestPermission === "function") {
+
+    DeviceOrientationEvent.requestPermission()
+      .then(response => {
+        if (response === "granted") {
+          window.addEventListener("deviceorientation", handleOrientation);
+          enabled = true;
+        }
+      });
+
+  } else {
+    window.addEventListener("deviceorientation", handleOrientation);
+    enabled = true;
+  }
+}
+
+function handleOrientation(e) {
+  betaValue = e.beta || 0;
+  gammaValue = e.gamma || 0;
+}
+
+function drawConstellation(mx, my) {
+
+  let cx = width/2 + mx;
+  let cy = height/2 + my;
+
+  let pts = [
+    {x: cx-80, y: cy-40},
+    {x: cx, y: cy-90},
+    {x: cx+80, y: cy-30},
+    {x: cx+40, y: cy+60},
+    {x: cx-60, y: cy+40}
+  ];
+
+  stroke(120,200,255);
+  strokeWeight(2);
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    line(pts[i].x, pts[i].y, pts[i+1].x, pts[i+1].y);
+  }
+
+  for (let p of pts) {
+    noStroke();
+    fill(180,220,255);
+    circle(p.x, p.y, 10);
+  }
+}
+
+function drawUI() {
+  fill(255);
+  noStroke();
+  textSize(14);
+
+  text("beta: " + int(betaValue), 20, height - 60);
+  text("gamma: " + int(gammaValue), 20, height - 40);
+
+  textAlign(CENTER);
+  textSize(22);
+  text("Shared Constellation", width/2, 80);
+
+  textSize(14);
+  text("移动手机，像照向天空一样寻找星座", width/2, 110);
+}
+
+</script>
+</body>
+</html>
